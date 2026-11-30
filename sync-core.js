@@ -11,8 +11,9 @@
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.WPSync = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
-  const COLLS = ['customers', 'vehicles', 'tunes', 'revisions', 'emails', 'queue'];
-  const LOCAL_ONLY = { revisions: ['file'], emails: [] };
+  const COLLS = ['customers', 'vehicles', 'tunes', 'revisions', 'emails', 'queue', 'repairs'];
+  const LOCAL_ONLY = { revisions: ['file'], emails: [], repairs: [] };
+  const FILE_LISTS = { emails: 'attachments', repairs: 'photos' }; // arrays whose items carry a local `file`
 
   // ---------- base64 ----------
   const hasBuffer = typeof Buffer !== 'undefined';
@@ -35,7 +36,8 @@
   function stripRecord(coll, r) {
     const o = { ...r };
     for (const k of LOCAL_ONLY[coll] || []) delete o[k];
-    if (coll === 'emails' && o.attachments) o.attachments = o.attachments.map(({ file, ...a }) => a);
+    const fl = FILE_LISTS[coll];
+    if (fl && o[fl]) o[fl] = o[fl].map(({ file, ...a }) => a);
     return o;
   }
   function toRemote(data) {
@@ -69,8 +71,9 @@
           const lt = ts(l), rt = ts(r);
           pick = lt > rt ? { ...l } : { ...r };
           for (const k of LOCAL_ONLY[c] || []) if (l[k] !== undefined) pick[k] = l[k];
-          if (c === 'emails' && pick.attachments && l.attachments) {
-            pick.attachments = pick.attachments.map(a => { const la = l.attachments.find(x => x.id === a.id); return la && la.file ? { ...a, file: la.file } : a; });
+          const fl = FILE_LISTS[c];
+          if (fl && pick[fl] && l[fl]) {
+            pick[fl] = pick[fl].map(a => { const la = l[fl].find(x => x.id === a.id); return la && la.file ? { ...a, file: la.file } : a; });
           }
           if (c === 'revisions' && (l.sent || r.sent)) {
             const s = mergeSent(l.sent, r.sent);
@@ -95,7 +98,49 @@
     const m = new Map();
     for (const r of data.revisions || []) if (!r.deleted && r.sha256) m.set(r.sha256, { sha: r.sha256, size: r.size, name: r.origName });
     for (const e of data.emails || []) if (!e.deleted) for (const a of e.attachments || []) if (a.sha256 && a.kind !== 'other' && a.size <= maxBytes) m.set(a.sha256, { sha: a.sha256, size: a.size, name: a.name });
+    for (const r of data.repairs || []) if (!r.deleted) for (const p of r.photos || []) if (p.sha256 && p.size <= maxBytes) m.set(p.sha256, { sha: p.sha256, size: p.size, name: p.name });
     return [...m.values()];
+  }
+
+  // ---------- repair job money (shared so PC and phone always agree) ----------
+  const REPAIR_STATUSES = ['Quote', 'Scheduled', 'In progress', 'Waiting on parts', 'Done – unpaid', 'Paid', 'Cancelled'];
+  const num = (v) => { const n = parseFloat(String(v ?? '').replace(/[$,]/g, '')); return isFinite(n) ? n : 0; };
+  const r2 = (n) => Math.round(n * 100) / 100;
+  function repairTotals(r) {
+    const parts = r2((r.parts || []).reduce((s, p) => s + num(p.qty || 1) * num(p.price), 0));
+    const partsCost = r2((r.parts || []).reduce((s, p) => s + num(p.qty || 1) * num(p.cost), 0));
+    const labor = r2(num(r.laborHours) * num(r.laborRate));
+    const tax = r2(parts * num(r.taxRate) / 100);
+    const trip = r2(num(r.tripFee));
+    const discount = r2(num(r.discount));
+    const total = r2(parts + labor + tax + trip - discount);
+    const paid = r2((r.payments || []).reduce((s, p) => s + num(p.amount), 0));
+    return { parts, partsCost, labor, tax, trip, discount, total, paid, balance: r2(total - paid), profit: r2(total - tax - partsCost) };
+  }
+  const money = (n) => (n < 0 ? '-$' : '$') + Math.abs(n).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  function repairText(r, { customer, vehicle, kind = 'Invoice', business = 'Wright Performance', signature = '' } = {}) {
+    const t = repairTotals(r);
+    const L = [];
+    L.push(`${business} — ${kind}${r.code ? ' #' + r.code : ''}`);
+    if (customer) L.push(`For: ${customer.name}`);
+    if (vehicle) L.push(`Vehicle: ${[vehicle.year, vehicle.model, vehicle.engine && '(' + vehicle.engine + ')'].filter(Boolean).join(' ')}${r.mileage ? ` · ${r.mileage} mi` : ''}`);
+    if (r.date) L.push(`Date: ${new Date(r.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}`);
+    if (r.location) L.push(`Location: ${r.location}`);
+    L.push('', `Job: ${r.title || 'Repair'}`);
+    if (r.workDone) L.push(r.workDone);
+    if ((r.parts || []).length) { L.push('', 'Parts:'); for (const p of r.parts) L.push(`  ${num(p.qty || 1)} × ${p.name}${p.partNo ? ' (' + p.partNo + ')' : ''} — ${money(num(p.qty || 1) * num(p.price))}`); }
+    L.push('');
+    if (t.parts) L.push(`Parts: ${money(t.parts)}`);
+    if (t.labor) L.push(`Labor: ${num(r.laborHours)} hr × ${money(num(r.laborRate))} = ${money(t.labor)}`);
+    if (t.tax) L.push(`Tax (${num(r.taxRate)}% on parts): ${money(t.tax)}`);
+    if (t.trip) L.push(`Trip fee: ${money(t.trip)}`);
+    if (t.discount) L.push(`Discount: -${money(t.discount)}`);
+    L.push(`TOTAL: ${money(t.total)}`);
+    if (kind !== 'Quote') { if (t.paid) L.push(`Paid: ${money(t.paid)}`); L.push(`Balance due: ${money(t.balance)}`); }
+    else L.push('', 'This is an estimate. Final price may change if more parts or labor are needed — I’ll check with you first.');
+    if (r.code) L.push('', `[WP-${r.code}]`);
+    if (signature) L.push('', signature);
+    return L.join('\n');
   }
 
   // ---------- GitHub client ----------
@@ -215,5 +260,5 @@
     return { label, bytes, regionCount: regions.length, regions: regions.slice(0, 200).map(r => [r.start, r.end - r.start + 1]) };
   }
 
-  return { COLLS, merge, toRemote, blobRefs, GitHub, syncOnce, diffBytes, b64encode, b64decode };
+  return { COLLS, REPAIR_STATUSES, repairTotals, repairText, money, num, merge, toRemote, blobRefs, GitHub, syncOnce, diffBytes, b64encode, b64decode };
 });

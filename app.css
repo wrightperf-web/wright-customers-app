@@ -101,3 +101,28 @@ label { display: block; color: var(--muted); font-size: 13px; margin: 12px 0 5px
 #toast { position: fixed; left: 14px; right: 14px; top: calc(var(--st) + 64px); z-index: 40; display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
 #toast div { background: #222226; border-left: 3px solid var(--accent); border-radius: 10px; padding: 10px 14px; font-size: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.5); }
 #toast div.err { border-left-color: #ff5252; }
+
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); background: #0f0f11; border: 1px solid var(--line); border-radius: 12px; padding: 3px; gap: 3px; margin: 4px 0 6px; }
+#docKind { grid-template-columns: 1fr 1fr; }
+.seg button { background: none; color: var(--muted); min-height: 36px; padding: 6px 0; border-radius: 9px; font-size: 15px; }
+.seg button.on { background: var(--accent); color: #fff; }
+.biz { font-size: 10px; font-weight: 800; border-radius: 3px; padding: 0 4px; margin-right: 5px; }
+.biz.t { background: #2a1416; color: var(--accent2); } .biz.r { background: #10233f; color: #8ab4ff; }
+.lbl { font-size: 11px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin-top: 10px; }
+.line { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; padding: 2px 0; }
+.tots { background: #0f0f11; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin-top: 10px; }
+.tots .tot { font-weight: 800; font-size: 16px; border-top: 1px solid var(--line); margin-top: 4px; padding-top: 6px; }
+.tots .pay { color: var(--ok); }
+.tots .bal { font-weight: 800; color: var(--ok); border-top: 1px solid var(--line); margin-top: 4px; padding-top: 6px; }
+.tots .bal.due { color: var(--accent2); }
+.photos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
+.ph img { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 8px; background: #111; border: 1px solid var(--line); display: block; }
+.addrow.wrap { flex-wrap: wrap; } .addrow.wrap button { flex: 1 1 40%; }
+.three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 8px; }
+.prow { display: grid; grid-template-columns: 1fr 52px 64px 64px 40px; gap: 5px; margin-bottom: 8px; }
+.prow input { padding: 9px 8px; } .prow .pn { grid-column: 1 / -1; font-size: 14px; padding: 7px 8px; }
+.prow button { min-height: 40px; padding: 0; }
+.live { margin-top: 12px; padding: 10px 12px; background: #0f0f11; border: 1px solid var(--line); border-radius: 10px; }
+.maplink { color: inherit; }
+a.btn { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+.addrow a.btn, .addrow > button { flex: 1; }
