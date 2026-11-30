@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="WP Customers">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<title>WP Customers</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="top">
+  <div class="brand"><img src="icon-180.png" alt=""><b>Wright Performance</b></div>
+  <button id="syncBtn" class="sync" aria-label="Sync"><span id="syncIcon">⟳</span> <span id="syncText"></span></button>
+</div>
+<main id="app"></main>
+<nav id="tabs">
+  <button data-tab="customers" class="on"><span class="ic">👤</span>Customers</button>
+  <button data-tab="sort"><span class="ic">📥</span>To sort<i id="qBadge"></i></button>
+  <button data-tab="activity"><span class="ic">✉</span>Email</button>
+  <button data-tab="settings"><span class="ic">⚙</span>Settings</button>
+</nav>
+<div id="sheet" class="hidden"><div class="sheet" id="sheetCard"></div></div>
+<div id="toast"></div>
+<script src="sync-core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
