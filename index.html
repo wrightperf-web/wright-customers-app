@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="WP Customers">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#15171c">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-180.png">
@@ -16,15 +16,15 @@
 </head>
 <body>
 <div id="top">
-  <div class="brand"><img src="icon-180.png" alt=""><b>Wright Performance</b></div>
+  <div class="brand"><i></i>WP Customers</div>
   <button id="syncBtn" class="sync" aria-label="Sync"><span id="syncIcon">⟳</span> <span id="syncText"></span></button>
 </div>
 <main id="app"></main>
 <nav id="tabs">
-  <button data-tab="customers" class="on"><span class="ic">👤</span>Customers</button>
-  <button data-tab="sort"><span class="ic">📥</span>To sort<i id="qBadge"></i></button>
-  <button data-tab="activity"><span class="ic">✉</span>Email</button>
-  <button data-tab="settings"><span class="ic">⚙</span>Settings</button>
+  <button data-tab="customers" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.8a3.3 3.3 0 0 1 0 6.4M18.5 14.8c1.7.7 2.8 2.4 3 5.2"/></svg>Customers</button>
+  <button data-tab="sort"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 13.5 6 5h12l2.5 8.5V19h-17z"/><path d="M3.5 13.5H9l1 2.5h4l1-2.5h5.5"/></svg>To sort<i id="qBadge"></i></button>
+  <button data-tab="activity"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="m4.5 7 7.5 6 7.5-6"/></svg>Email</button>
+  <button data-tab="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Settings</button>
 </nav>
 <div id="sheet" class="hidden"><div class="sheet" id="sheetCard"></div></div>
 <div id="toast"></div>

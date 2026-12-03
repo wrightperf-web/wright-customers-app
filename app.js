@@ -13,6 +13,24 @@ const SCOLOR = { 'Waiting on stock read': '#f5a524', 'In progress': '#4f8cff', '
 const CFG_KEY = 'wpc.cfg';
 const API = (window.WPC_API || 'https://api.github.com');
 
+// The content area scrolls, not the page (HQ's phone shell).
+function toTop() { const m = document.getElementById('app'); if (m) m.scrollTop = 0; }
+// From Wright HQ: iOS 26 home-screen apps sometimes report the screen ~50pt short,
+// leaving a band under the tab bar, so size the app to the real screen height.
+function fitScreen() {
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent));
+  const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  const root = document.documentElement.style;
+  if (!ios || !standalone) return root.removeProperty('--app-h');
+  const portrait = matchMedia('(orientation: portrait)').matches;
+  const full = portrait ? Math.max(window.screen.width, window.screen.height) : Math.min(window.screen.width, window.screen.height);
+  const kb = window.visualViewport && visualViewport.height < innerHeight - 80;
+  root.setProperty('--app-h', `${kb ? innerHeight : Math.max(full, innerHeight)}px`);
+}
+fitScreen();
+for (const ev of ['resize', 'orientationchange', 'pageshow']) window.addEventListener(ev, () => setTimeout(fitScreen, 60));
+window.visualViewport?.addEventListener('resize', () => setTimeout(fitScreen, 60));
+
 // ---------- IndexedDB ----------
 const idb = (() => {
   let dbp;
@@ -80,6 +98,7 @@ let syncT;
 function changed() { ui.dirty = true; persist(); render(); clearTimeout(syncT); syncT = setTimeout(() => sync(true), 2500); }
 function syncLabel() {
   $('#syncBtn').classList.toggle('spin', ui.syncing);
+  $('#syncBtn').classList.toggle('dirty', ui.dirty && !ui.syncing);
   $('#syncText').textContent = ui.syncing ? 'Syncing' : ui.dirty ? 'Not synced' : cfg.lastSync ? fmtDT(cfg.lastSync) : '';
 }
 
@@ -178,7 +197,7 @@ function listView() {
   ${list.length ? `<div class="list">${list.map(({ c, v, status, color, last, tunes, jobs, owed }) => `<div class="row" data-a="openCust" data-id="${c.id}">
     <span class="dot" style="background:${color || '#333'}"></span>
     <div class="main"><div class="t">${esc(c.name || '(no name)')}</div><div class="s">${esc(vehName(v) || (c.emails || [])[0] || c.phone || '')}</div><div class="s">${tunes.length ? '<span class="biz t">TUNE</span>' : ''}${jobs.length ? '<span class="biz r">REPAIR</span>' : ''}${esc(status)} · ${fmtDate(last)}${owed > 0.004 ? ` · <span style="color:var(--accent2)">owes ${money(owed)}</span>` : ''}</div></div><span class="chev">›</span></div>`).join('')}</div>`
-    : `<div class="empty">${D.customers.length ? 'No customers match.' : 'No customers yet. Pull them from the PC with ⟳, or add one.'}</div>`}`;
+    : `<div class="empty">${D.customers.length ? 'No customers match.' : 'No customers yet. Tap the sync status at the top to pull them from the PC, or add one.'}</div>`}`;
 }
 
 function customerView(c) {
@@ -187,7 +206,7 @@ function customerView(c) {
   const emails = live('emails').filter(e => e.customerId === c.id).sort((a, b) => b.date.localeCompare(a.date));
   return `<button class="back" data-a="backList">‹ Customers</button>
   <h1>${esc(c.name)}</h1>
-  <div class="chips">${(c.emails || []).map(e => `<a class="chip" href="mailto:${esc(e)}">✉ ${esc(e)}</a>`).join('')}${c.phone ? `<a class="chip" href="tel:${esc(c.phone.replace(/[^\d+]/g, ''))}">☎ ${esc(c.phone)}</a><a class="chip" href="sms:${esc(c.phone.replace(/[^\d+]/g, ''))}">💬 Text</a>` : ''}${c.location ? `<span class="chip">📍 ${esc(c.location)}</span>` : ''}</div>
+  <div class="chips">${(c.emails || []).map(e => `<a class="chip" href="mailto:${esc(e)}">${esc(e)}</a>`).join('')}${c.phone ? `<a class="chip" href="tel:${esc(c.phone.replace(/[^\d+]/g, ''))}">${esc(c.phone)}</a><a class="chip" href="sms:${esc(c.phone.replace(/[^\d+]/g, ''))}">Text</a>` : ''}${c.location ? `<span class="chip">${esc(c.location)}</span>` : ''}</div>
   ${c.notes ? `<div class="notes">${esc(c.notes)}</div>` : ''}
   <div class="addrow"><button class="ghost mini" data-a="editCustomer" data-id="${c.id}">Edit</button><button class="danger mini" data-a="delCustomer" data-id="${c.id}">Delete</button></div>
 
@@ -213,7 +232,7 @@ function repairCard(j) {
   const v = by('vehicles', j.vehicleId), t = WPSync.repairTotals(j);
   return `<div class="card"><div class="hd"><b>${esc(j.title)}</b><span class="code">WP-${j.code}</span></div>
   <div class="muted small">${esc(vehName(v))}${j.mileage ? ' · ' + esc(j.mileage) + ' mi' : ''}</div>
-  <div class="muted small">${j.date ? '📅 ' + fmtDT(j.date) : 'No date'}${j.location ? ` · <a class="maplink" href="https://maps.apple.com/?q=${encodeURIComponent(j.location)}">📍 ${esc(j.location)}</a>` : ''}</div>
+  <div class="muted small">${j.date ? fmtDT(j.date) : 'No date'}${j.location ? ` · <a class="maplink" href="https://maps.apple.com/?q=${encodeURIComponent(j.location)}">${esc(j.location)}</a>` : ''}</div>
   <select class="status" data-a="repairStatus" data-id="${j.id}" style="border-color:${RCOLOR[j.status]}">${RSTAT.map(s => `<option ${s === j.status ? 'selected' : ''}>${s}</option>`).join('')}</select>
   ${j.complaint ? `<div class="lbl">Customer says</div><div class="notes small">${esc(j.complaint)}</div>` : ''}
   ${j.workDone ? `<div class="lbl">Work done</div><div class="notes small">${esc(j.workDone)}</div>` : ''}
@@ -230,7 +249,7 @@ function repairCard(j) {
     <div class="muted small">Profit ${money(t.profit)} (parts cost ${money(t.partsCost)})</div>
   </div>
   ${(j.photos || []).length ? `<div class="photos">${j.photos.map(p => `<div class="ph" data-a="viewPhoto" data-id="${j.id}" data-pid="${p.id}"><img data-sha="${p.sha256}" alt=""></div>`).join('')}</div>` : ''}
-  <div class="addrow wrap"><button class="mini" data-a="addPayment" data-id="${j.id}">+ Payment</button><button class="ghost mini" data-a="addPhoto" data-id="${j.id}">📷 Photo</button><button class="ghost mini" data-a="shareDoc" data-id="${j.id}">Quote / invoice</button><button class="ghost mini" data-a="editRepair" data-id="${j.id}">Edit</button></div>
+  <div class="addrow wrap"><button class="mini" data-a="addPayment" data-id="${j.id}">+ Payment</button><button class="ghost mini" data-a="addPhoto" data-id="${j.id}">Photo</button><button class="ghost mini" data-a="shareDoc" data-id="${j.id}">Quote / invoice</button><button class="ghost mini" data-a="editRepair" data-id="${j.id}">Edit</button></div>
   <input type="file" id="photo_${j.id}" accept="image/*" hidden></div>`;
 }
 const thumbURLs = new Map();
@@ -300,7 +319,7 @@ function mailItem(e, showCust) {
   const c = showCust && by('customers', e.customerId);
   return `<div class="mail ${ui.open.has(e.id) ? 'open' : ''}" data-a="toggleMail" data-id="${e.id}"><div class="mh"><span class="dir ${e.direction}">${e.direction === 'in' ? '↓' : '↑'}</span>
     <span class="sub">${esc(e.subject)}</span><span class="who">${c ? esc(c.name) + ' · ' : ''}${e.direction === 'in' ? esc(e.from) : 'to ' + esc((e.to || []).join(', '))} · ${fmtDT(e.date)}</span></div>
-    ${(e.attachments || []).length ? `<div class="atts">${e.attachments.map(a => `<span class="att">📎 ${esc(a.name)}${a.revisionId ? ' ✓' : ''}</span>`).join('')}</div>` : ''}
+    ${(e.attachments || []).length ? `<div class="atts">${e.attachments.map(a => `<span class="att">${esc(a.name)}${a.revisionId ? ' ✓' : ''}</span>`).join('')}</div>` : ''}
     <div class="body">${esc(e.text || '')}</div></div>`;
 }
 
@@ -308,10 +327,10 @@ function sortView() {
   const items = live('queue').map(q => ({ q, e: by('emails', q.emailId) })).filter(x => x.e);
   return `<h1>To sort</h1><p class="muted small">Tune files the PC app found in email but couldn’t place — usually stock reads customers send you.</p>
   ${items.map(({ q, e }) => { const a = (e.attachments || []).find(x => x.id === q.attachmentId) || {}; const c = by('customers', e.customerId);
-    return `<div class="card"><div class="hd"><b>📎 ${esc(a.name)}</b><span class="muted small">${kb(a.size)}</span></div>
+    return `<div class="card"><div class="hd"><b>${esc(a.name)}</b><span class="muted small">${kb(a.size)}</span></div>
     <div class="small">${e.direction === 'in' ? 'From ' + esc(e.from) : 'To ' + esc((e.to || []).join(', '))}${c ? ' · <b>' + esc(c.name) + '</b>' : ''}</div>
     <div class="muted small">${esc(e.subject)} · ${fmtDT(e.date)} · ${esc(q.reason)}</div>
-    <div class="addrow"><button class="mini" data-a="fileQueue" data-id="${q.id}" ${a.sha256 ? '' : 'disabled'}>File it</button><button class="danger mini" data-a="dismissQueue" data-id="${q.id}">Dismiss</button></div></div>`; }).join('') || '<div class="empty">Nothing to sort 👌</div>'}`;
+    <div class="addrow"><button class="mini" data-a="fileQueue" data-id="${q.id}" ${a.sha256 ? '' : 'disabled'}>File it</button><button class="danger mini" data-a="dismissQueue" data-id="${q.id}">Dismiss</button></div></div>`; }).join('') || '<div class="empty">Nothing to sort.</div>'}`;
 }
 function activityView() {
   const list = live('emails').sort((a, b) => b.date.localeCompare(a.date)).slice(0, 150);
@@ -365,7 +384,7 @@ function diffSheet(d, a, b) {
 }
 
 const A = {
-  openCust(id) { ui.cust = id; render(); scrollTo(0, 0); },
+  openCust(id) { ui.cust = id; render(); toTop(); },
   backList() { ui.cust = null; render(); },
   async newCustomer() { const v = await form('New customer', customerFields()); if (v && v.name) { const c = stamp({ id: rid('c'), name: v.name, emails: normEmails(v.emails), phone: v.phone, location: v.location, notes: v.notes, createdAt: now() }); D.customers.push(c); ui.cust = c.id; changed(); } },
   async editCustomer(id) { const c = by('customers', id); const v = await form('Edit customer', customerFields(c)); if (v) { Object.assign(c, v, { emails: normEmails(v.emails) }); stamp(c); changed(); } },
@@ -497,7 +516,7 @@ const A = {
     const make = (kind) => WPSync.repairText(j, { customer: c, vehicle: v, kind, signature: cfg.signature || '' });
     const el = sheet(`<h3>Quote / invoice</h3><div class="seg" id="docKind">${['Quote', 'Invoice'].map(k => `<button type="button" data-k="${k}" class="${k === def ? 'on' : ''}">${k}</button>`).join('')}</div>
       <textarea id="docText" rows="14" style="margin-top:10px;font-family:ui-monospace,Menlo,monospace;font-size:13px">${esc(make(def))}</textarea>
-      <div class="addrow">${c.phone ? `<a class="btn ghost" id="smsDoc" href="#">💬 Text it</a>` : ''}<button class="ghost" id="copyDoc">Copy</button></div>
+      <div class="addrow">${c.phone ? `<a class="btn ghost" id="smsDoc" href="#">Text it</a>` : ''}<button class="ghost" id="copyDoc">Copy</button></div>
       <div class="btns"><button class="ghost" data-x>Close</button><button id="shareDocBtn">Share…</button></div>`);
     let kind = def;
     const sms = () => { const a = el.querySelector('#smsDoc'); if (a) a.href = `sms:${c.phone.replace(/[^\d+]/g, '')}&body=${encodeURIComponent(el.querySelector('#docText').value)}`; };
@@ -542,7 +561,7 @@ const A = {
 
 // ---------- events ----------
 document.addEventListener('click', async (e) => {
-  const tab = e.target.closest('#tabs [data-tab]'); if (tab) { ui.tab = tab.dataset.tab; if (ui.tab === 'customers' && tab.classList.contains('on')) ui.cust = null; render(); scrollTo(0, 0); return; }
+  const tab = e.target.closest('#tabs [data-tab]'); if (tab) { ui.tab = tab.dataset.tab; if (ui.tab === 'customers' && tab.classList.contains('on')) ui.cust = null; render(); toTop(); return; }
   if (e.target.closest('#syncBtn')) return sync(false);
   const bz = e.target.closest('[data-biz]'); if (bz) { ui.biz = bz.dataset.biz; ui.status = 'Active'; try { localStorage.setItem('wpc.biz', ui.biz); } catch {} render(); return; }
   for (const [btn, coll, label] of [['delVeh', 'vehicles', 'vehicle'], ['delTune', 'tunes', 'tune'], ['delRev', 'revisions', 'file']]) {
