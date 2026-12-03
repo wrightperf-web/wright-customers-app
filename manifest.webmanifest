@@ -1,6 +1,6 @@
 {
-  "name": "Wright Performance Customers",
-  "short_name": "WP Customers",
+  "name": "Wright Customers",
+  "short_name": "Wright Customers",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

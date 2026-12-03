@@ -1,4 +1,4 @@
-# Wright Performance Customers — iPhone app
+# Wright Customers — iPhone app
 
 Open https://wrightperf-web.github.io/wright-customers-app/ in Safari, then Share → Add to Home Screen.
 

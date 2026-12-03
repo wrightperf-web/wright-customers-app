@@ -1,4 +1,4 @@
-/* Wright Performance Customers — iPhone app (installable web app). Syncs with the PC app through GitHub. */
+/* Wright Customers — iPhone app (installable web app). Syncs with the PC app through GitHub. */
 {
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

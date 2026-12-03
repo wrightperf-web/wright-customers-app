@@ -1,4 +1,4 @@
-/* Wright Performance Customers — cloud sync core (shared by the PC app and the iPhone app).
+/* Wright Customers — cloud sync core (shared by the PC app and the iPhone app).
  *
  * Remote layout in a private GitHub repo:
  *   db.json            all records (no local file paths, no settings)
